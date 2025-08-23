@@ -46,6 +46,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// OpenAI client with Gemini endpoint
 const client = new OpenAI({
   apiKey: process.env.GEMINI_API_KEY,
   baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
@@ -67,5 +68,14 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-// 👇 No app.listen
-export default app;
+// ✅ Dual mode: local (app.listen) vs Vercel (export handler)
+if (process.env.VERCEL) {
+  // Vercel: export the app as default
+  export default app;
+} else {
+  // Local: run app.listen
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running locally on http://localhost:${PORT}`);
+  });
+}
