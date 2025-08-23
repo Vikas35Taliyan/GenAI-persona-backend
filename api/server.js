@@ -35,22 +35,41 @@
 //   console.log(`🚀 Backend running on http://localhost:${PORT}`)
 // );
 
-import express from "express";
 import dotenv from "dotenv";
+import express from "express";
 import { OpenAI } from "openai";
 import cors from "cors";
+import { fileURLToPath } from "url";
+import path from "path";
 
+// Load local .env (won’t do anything on Vercel, but useful locally)
 dotenv.config();
-const app = express();
 
+// Get root dir (two levels up from /api/server.js)
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
+
+console.log(
+  "✅ OPENAI_API_KEY:",
+  process.env.OPENAI_API_KEY ? "Loaded" : "Missing"
+);
+
+const app = express();
 app.use(cors());
 app.use(express.json());
 
-// OpenAI client with Gemini endpoint
+// OpenAI client
 const client = new OpenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+  apiKey: process.env.OPENAI_API_KEY, // ✅ must be set in Vercel project settings
   baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
 });
+
+// Debug log if missing
+if (!process.env.OPENAI_API_KEY) {
+  console.error("❌ OPENAI_API_KEY is missing!");
+}
 
 app.post("/api/chat", async (req, res) => {
   try {
@@ -63,18 +82,18 @@ app.post("/api/chat", async (req, res) => {
 
     res.json({ reply: response.choices[0].message.content });
   } catch (err) {
-    console.error("Error:", err);
+    console.error("❌ Error:", err);
     res.status(500).json({ error: "Something went wrong" });
   }
 });
 
-if (process.env.VERCEL) {
-  // On Vercel, export as handler
-  module.exports = app;
-} else {
-  // Locally, run server
+// Export for Vercel
+export default app;
+
+// Run locally
+if (!process.env.VERCEL) {
   const PORT = process.env.PORT || 5000;
-  app.listen(PORT, () => {
-    console.log(`🚀 Server running locally at http://localhost:${PORT}`);
-  });
+  app.listen(PORT, () =>
+    console.log(`🚀 Server running locally at http://localhost:${PORT}`)
+  );
 }
