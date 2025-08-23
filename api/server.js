@@ -68,14 +68,13 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-// ✅ Dual mode: local (app.listen) vs Vercel (export handler)
 if (process.env.VERCEL) {
-  // Vercel: export the app as default
-  export default app;
+  // On Vercel, export as handler
+  module.exports = app;
 } else {
-  // Local: run app.listen
+  // Locally, run server
   const PORT = process.env.PORT || 5000;
   app.listen(PORT, () => {
-    console.log(`🚀 Server running locally on http://localhost:${PORT}`);
+    console.log(`🚀 Server running locally at http://localhost:${PORT}`);
   });
 }
